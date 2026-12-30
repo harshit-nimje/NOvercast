@@ -20,44 +20,31 @@ import androidx.compose.ui.unit.sp
 import com.sameerasw.overcast.R
 
 @OptIn(ExperimentalTextApi::class)
-val GoogleSansFlexRounded =
+@OptIn(ExperimentalTextApi::class)
+private fun variable(res: Int) =
     FontFamily(
-        Font(
-            R.font.google_sans_flex,
-            weight = FontWeight.Normal,
-            variationSettings =
-                FontVariation.Settings(
+        listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map {
+            Font(res, weight = it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
+        },
+    )
+
+val GoogleSansFlexRounded = variable(R.font.geist)
+
+private val GeistMono = variable(R.font.geist_mono)
+
+@OptIn(ExperimentalTextApi::class)
+val DotoFamily =
+    FontFamily(
+        listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map {
+            Font(
+                R.font.doto,
+                weight = it,
+                variationSettings = FontVariation.Settings(
                     FontVariation.Setting("ROND", 100f),
-                    FontVariation.weight(FontWeight.Normal.weight),
+                    FontVariation.weight(maxOf(it.weight, 700)),
                 ),
-        ),
-        Font(
-            R.font.google_sans_flex,
-            weight = FontWeight.Medium,
-            variationSettings =
-                FontVariation.Settings(
-                    FontVariation.Setting("ROND", 100f),
-                    FontVariation.weight(FontWeight.Medium.weight),
-                ),
-        ),
-        Font(
-            R.font.google_sans_flex,
-            weight = FontWeight.SemiBold,
-            variationSettings =
-                FontVariation.Settings(
-                    FontVariation.Setting("ROND", 100f),
-                    FontVariation.weight(FontWeight.SemiBold.weight),
-                ),
-        ),
-        Font(
-            R.font.google_sans_flex,
-            weight = FontWeight.Bold,
-            variationSettings =
-                FontVariation.Settings(
-                    FontVariation.Setting("ROND", 100f),
-                    FontVariation.weight(FontWeight.Bold.weight),
-                ),
-        ),
+            )
+        },
     )
 
 val GoogleSansFlex = GoogleSansFlexRounded
@@ -190,7 +177,23 @@ val Typography =
 private val SystemTypography = Typography.withFontFamily(FontFamily.Default)
 
 val AppTypography: Typography
-    get() = if (SystemFontState.enabled) SystemTypography else Typography
+    get() = if (SystemFontState.enabled) SystemTypography else NothingTypography
+
+private val NothingTypography =
+    Typography.run {
+        fun TextStyle.dot() = copy(fontFamily = DotoFamily, fontWeight = FontWeight.Bold)
+        copy(
+            displayLarge = displayLarge.dot(),
+            displayMedium = displayMedium.dot(),
+            displaySmall = displaySmall.dot(),
+            headlineLarge = headlineLarge.dot(),
+            headlineMedium = headlineMedium.dot(),
+            headlineSmall = headlineSmall.dot(),
+            labelLarge = labelLarge.copy(fontFamily = GeistMono),
+            labelMedium = labelMedium.copy(fontFamily = GeistMono),
+            labelSmall = labelSmall.copy(fontFamily = GeistMono),
+        )
+    }
 
 private fun Typography.withFontFamily(family: FontFamily): Typography =
     copy(

@@ -51,3 +51,8 @@ sentry.properties
 /app/src/play/assets/early_orders.txt
 
 __pycache__/
+
+# fetched by tools/fetch-fonts.sh
+app/src/main/res/font/doto.ttf
+app/src/main/res/font/geist.ttf
+app/src/main/res/font/geist_mono.ttf

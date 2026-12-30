@@ -16,9 +16,9 @@ private const val CARD_SKY_TINT = 0.35f
 private const val CARD_ACCENT_TINT = 0.1f
 private const val CARD_LIFT = 0.07f
 
-private val LIGHT_BASE = Color(0xFFF7F9FC)
-private val LIGHT_SHADE = Color(0xFFE6EBF3)
-private val LIGHT_ON_BASE = Color(0xFF14181F)
+private val LIGHT_BASE = Color(0xFFF2F2F2)
+private val LIGHT_SHADE = Color(0xFFE4E4E4)
+private val LIGHT_ON_BASE = Color(0xFF0A0A0A)
 
 internal fun tintedSurface(base: Color, sky: Color, accent: Color, lift: Float, light: Boolean = false): Color {
     val neutral = if (light) {
@@ -74,11 +74,13 @@ class WeatherPalette(
             of(if (isDay) Phase.DAY else Phase.NIGHT, condition, light)
 
         private fun of(phase: Phase, condition: WeatherCondition, light: Boolean): WeatherPalette {
-            val tint = tintFor(condition)
-            val glow = lerp(phase.sky, tint.color, tint.amount)
-            val secondary = lerp(phase.skyLow, lerp(tint.color, Color.Black, 0.45f), tint.amount)
-            val accent = lerp(phase.accent, tint.accent, tint.amount * 0.7f)
-            return if (light) lit(glow, secondary, accent) else WeatherPalette(glow, secondary, accent)
+            // Nothing: neutral surfaces in every condition, one red signal color.
+            val red = Color(0xFFD71921)
+            return if (light) {
+                WeatherPalette(Color(0xFFE4E4E4), Color(0xFFF2F2F2), red, isLight = true)
+            } else {
+                WeatherPalette(Color(0xFF1C1C1C), Color(0xFF0C0C0C), red)
+            }
         }
 
         private fun lit(glow: Color, secondary: Color, accent: Color): WeatherPalette =

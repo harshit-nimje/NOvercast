@@ -1,0 +1,132 @@
+name: Release APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'scenes/**'
+      - '.github/**'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Also publish a GitHub release with this tag (empty = artifact only)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  # Branch runs supersede each other; tag runs always finish.
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
+env:
+  # island-sdk / island-sdk-compose live in the sibling essentials repo.
+  ESSENTIALS_REPO: sameerasw/essentials
+  ESSENTIALS_SHA: 9ff79b2ba75d7e45442f67238dc05ba4786a93da
+
+jobs:
+  build:
+    name: Build & sign release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Overcast
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout Essentials island modules
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse "https://github.com/${ESSENTIALS_REPO}.git" ../essentials
+          git -C ../essentials fetch --depth 1 origin "$ESSENTIALS_SHA"
+          git -C ../essentials sparse-checkout set island-sdk island-sdk-compose
+          git -C ../essentials checkout --detach "$ESSENTIALS_SHA"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-37.1 build-tools;37.0.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Fetch fonts
+        run: bash tools/fetch-fonts.sh
+
+      - name: Assemble release APK
+        run: ./gradlew :app:assembleGithubRelease --console=plain
+
+      - name: Sign APK
+        id: sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APK=$(find app/build/outputs/apk/github/release -name '*.apk' | head -n1)
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
+          VERSION=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          OUT="Overcast-${VERSION}.apk"
+          KS="$RUNNER_TEMP/signing.jks"
+
+          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KS"
+            KEY_PASS="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            echo "Signing with the repo's permanent release key."
+          else
+            # No release key configured: sign with a throwaway key for this run only.
+            keytool -genkeypair -keystore "$KS" -alias overcast-test -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass overcast-test -keypass overcast-test \
+              -dname "CN=Overcast test build" >/dev/null 2>&1
+            KEY_ALIAS=overcast-test
+            KEYSTORE_PASSWORD=overcast-test
+            KEY_PASS=overcast-test
+            echo "::notice::Signed with a temporary key (no KEYSTORE_BASE64 secret). Uninstall any installed Overcast first."
+          fi
+
+          "$TOOLS/zipalign" -f -p 4 "$APK" aligned.apk
+          "$TOOLS/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KEYSTORE_PASSWORD" --key-pass "pass:$KEY_PASS" \
+            --out "$OUT" aligned.apk
+          "$TOOLS/apksigner" verify --print-certs "$OUT" | head -n 3
+          sha256sum "$OUT" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          echo "apk=$OUT" >> "$GITHUB_OUTPUT"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: Overcast-apk-${{ github.run_number }}
+          path: |
+            Overcast-*.apk
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub release
+        if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          APK: ${{ steps.sign.outputs.apk }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" "$APK" SHA256SUMS.txt \
+              --target "$GITHUB_SHA" --title "Overcast $TAG" --generate-notes --prerelease
+          fi

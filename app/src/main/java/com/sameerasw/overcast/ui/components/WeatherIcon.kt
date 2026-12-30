@@ -35,7 +35,15 @@ fun WeatherIcon(
     modifier: Modifier = Modifier,
     style: WeatherIconSet = LocalWeatherIconStyle.current,
     contentDescription: String? = null,
-) = WeatherArt(style.art(WeatherIconSlot.of(condition, isDay)), tint, modifier, contentDescription)
+) {
+    val slot = WeatherIconSlot.of(condition, isDay)
+    // Other icon packs the person picks are left alone.
+    if (style == WeatherIconStyle.Default) {
+        DotWeatherIcon(condition.name + if (isDay) "" else "_NIGHT", tint, modifier, contentDescription)
+    } else {
+        WeatherArt(style.art(slot), tint, modifier, contentDescription)
+    }
+}
 
 @Composable
 fun WeatherIcon(
@@ -43,7 +51,13 @@ fun WeatherIcon(
     tint: Color,
     modifier: Modifier = Modifier,
     style: WeatherIconSet = LocalWeatherIconStyle.current,
-) = WeatherArt(style.art(slot), tint, modifier)
+) {
+    if (style == WeatherIconStyle.Default) {
+        DotWeatherIcon(slot.name, tint, modifier, null)
+    } else {
+        WeatherArt(style.art(slot), tint, modifier)
+    }
+}
 
 @Composable
 fun WeatherDetailIcon(

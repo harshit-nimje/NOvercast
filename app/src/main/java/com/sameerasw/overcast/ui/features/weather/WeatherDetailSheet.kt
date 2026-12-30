@@ -1836,25 +1836,12 @@ private fun EdgeBlurBox(topFade: () -> Float, bottomFade: () -> Float, bottomStr
     )
 }
 
-private val temperatureFonts = ConcurrentHashMap<Int, FontFamily>()
 private val systemTemperatureFonts = ConcurrentHashMap<Int, FontFamily>()
 
 @OptIn(ExperimentalTextApi::class)
 internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily {
     if (SystemFontState.enabled) return systemTemperatureFonts.getOrPut(weightAxis) { FontFamily(systemTypeface(weightAxis)) }
-    return temperatureFonts.getOrPut(widthAxis * 10_000 + weightAxis) {
-        FontFamily(
-            Font(
-                R.font.google_sans_flex,
-                weight = FontWeight(weightAxis),
-                variationSettings = FontVariation.Settings(
-                    FontVariation.width(widthAxis.toFloat()),
-                    FontVariation.weight(weightAxis),
-                    FontVariation.Setting("ROND", 100f),
-                ),
-            ),
-        )
-    }
+    return com.sameerasw.overcast.ui.theme.DotoFamily
 }
 
 @Composable
