@@ -1697,32 +1697,17 @@ internal fun DrawScope.skySunAnchor(
     rise: Float = 1f,
     offsetY: Float = 0f,
 ): SunAnchor? {
-    val (t, isSun) = skyState(snapshot, time) ?: return null
-    if (!isSun) return null
-    val shown = t * rise
-    val horizonFade = (minOf(shown, 1f - shown) / 0.1f).coerceIn(0f, 1f)
-    val point = skyPoint(skySize, shown)
-    return SunAnchor(Offset(point.x, point.y + offsetY), hide * horizonFade)
+    return null
 }
 
 internal fun DrawScope.drawSkyBody(snapshot: WeatherSnapshot, time: Long, hide: Float = 1f, rise: Float = 1f) {
     val (t, isSun) = skyState(snapshot, time) ?: return
-    val color = if (isSun) Color(0xFFFFE2A8) else Color(0xFFE6ECFF)
+    val color = if (isSun) Color(0xFFFFFFFF) else Color(0xFFE6ECFF)
     val moonPhase = snapshot.moonPhaseAt(time)
     val shown = t * rise
     val horizonFade = (minOf(shown, 1f - shown) / 0.1f).coerceIn(0f, 1f)
     val (x, y) = skyPoint(size, shown)
     val alpha = 0.5f * hide * horizonFade
-    val glowRadius = 110.dp.toPx()
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(color.copy(alpha = alpha * 0.55f), Color.Transparent),
-            center = Offset(x, y),
-            radius = glowRadius,
-        ),
-        radius = glowRadius,
-        center = Offset(x, y),
-    )
     if (isSun) {
         drawCircle(color.copy(alpha = alpha * 0.7f), radius = 20.dp.toPx(), center = Offset(x, y))
     } else {

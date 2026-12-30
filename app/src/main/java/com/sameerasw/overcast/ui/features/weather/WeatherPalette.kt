@@ -13,7 +13,7 @@ import com.sameerasw.overcast.weather.model.WeatherSnapshot
 import java.util.Calendar
 
 private const val CARD_SKY_TINT = 0.35f
-private const val CARD_ACCENT_TINT = 0.1f
+private const val CARD_ACCENT_TINT = 0f
 private const val CARD_LIFT = 0.07f
 
 private val LIGHT_BASE = Color(0xFFF2F2F2)
@@ -75,11 +75,11 @@ class WeatherPalette(
 
         private fun of(phase: Phase, condition: WeatherCondition, light: Boolean): WeatherPalette {
             // Nothing: neutral surfaces in every condition, one red signal color.
-            val red = Color(0xFFD71921)
+            val ink = if (light) Color(0xFF111111) else Color.White
             return if (light) {
-                WeatherPalette(Color(0xFFE4E4E4), Color(0xFFF2F2F2), red, isLight = true)
+                WeatherPalette(Color(0xFFE4E4E4), Color(0xFFF2F2F2), ink, isLight = true)
             } else {
-                WeatherPalette(Color(0xFF1C1C1C), Color(0xFF0C0C0C), red)
+                WeatherPalette(Color(0xFF1C1C1C), Color(0xFF0C0C0C), ink)
             }
         }
 
