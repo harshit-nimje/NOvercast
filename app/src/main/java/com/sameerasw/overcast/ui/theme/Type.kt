@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.sp
 import com.sameerasw.overcast.R
 
 @OptIn(ExperimentalTextApi::class)
-@OptIn(ExperimentalTextApi::class)
 private fun variable(res: Int) =
     FontFamily(
         listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map {
